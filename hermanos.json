@@ -23,7 +23,7 @@
     {"nombre": "Cecilia", "apellido": "Guarda", "sexo": "Mujer", "aptitudes": ["Seamos Mejores Maestros"]},
     {"nombre": "Claudio", "apellido": "Ubilla", "sexo": "Varón", "aptitudes": ["Lectura", "Seamos Mejores Maestros"]},
     {"nombre": "Cristian", "apellido": "López", "sexo": "Varón", "aptitudes": ["Tesoros", "Oración", "Vida Cristiana", "Seamos Mejores Maestros"]},
-    {"nombre": "Cristian", "apellido": "Rojas", "sexo": "Varón", "aptitudes": ["Tesoros", "Presidencia", "Oración", "Vida Cristiana"]},
+    {"nombre": "Cristian", "apellido": "Rojas", "sexo": "Varón", "aptitudes": ["Tesoros", "Presidencia", "Oración", "Seamos Mejores Maestros" "Vida Cristiana"]},
     {"nombre": "Daniel", "apellido": "Matamala", "sexo": "Varón", "aptitudes": ["Lectura", "Seamos Mejores Maestros"]},
     {"nombre": "Daniel", "apellido": "Pereira", "sexo": "Varón", "aptitudes": ["Lectura", "Oración", "Seamos Mejores Maestros"]},
     {"nombre": "Daniel", "apellido": "Saa", "sexo": "Varón", "aptitudes": ["Lectura", "Oración", "Seamos Mejores Maestros"]},
