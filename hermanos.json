@@ -60,6 +60,7 @@
     {"nombre": "Josefa", "apellido": "Araya", "sexo": "Mujer", "aptitudes": ["Seamos Mejores Maestros"]},
     {"nombre": "José", "apellido": "Páez", "sexo": "Varón", "aptitudes": ["Tesoros", "Presidencia", "Oración", "Vida Cristiana"]},
     {"nombre": "José", "apellido": "Pérez", "sexo": "Varón", "aptitudes": ["Lectura", "Seamos Mejores Maestros", "Oración"]},
+    {"nombre": "Juan C.", "apellido": "Martinez", "sexo": "Varón", "aptitudes": ["Lectura", "Seamos Mejores Maestros"]},
     {"nombre": "Lichy", "apellido": "Torres", "sexo": "Mujer", "aptitudes": ["Seamos Mejores Maestros"]},
     {"nombre": "Lidia", "apellido": "Ormazábal", "sexo": "Mujer", "aptitudes": ["Seamos Mejores Maestros"]},
     {"nombre": "Lila", "apellido": "Pascua", "sexo": "Mujer", "aptitudes": ["Seamos Mejores Maestros"]},
