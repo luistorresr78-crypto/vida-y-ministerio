@@ -209,48 +209,72 @@ pestana_programa, pestana_visor, pestana_historial, pestana_hermanos = st.tabs([
 
 with pestana_programa:
     st.header("⚡ Generador Instantáneo de Folletos Oficiales")
-    c_mes, c_sem = st.columns(2)
+    c_anio, c_mes, c_sem = st.columns([1, 1.5, 2])
+    with c_anio:
+        anio_seleccionado = st.selectbox("📆 Año:", ["2026", "2027", "2028"], index=1, key="sel_anio_global")
     with c_mes:
-        mes_seleccionado = st.selectbox("📅 Seleccione el Mes Activo:", MESES_LISTA, index=11, key="sel_mes_global")
+        mes_solo = st.selectbox("📅 Mes Activo:", MESES_LISTA, index=0, key="sel_mes_solo")
     with c_sem:
-        semana_seleccionada = st.text_input("📆 Ingrese el Rango de la Semana (Ej: 14-20 de diciembre):", placeholder="Escriba la fecha de la semana aquí...", key="sel_sem_global")
+        semana_seleccionada = st.text_input("🗓️ Rango de la Semana (Ej: 4-10 de enero):", placeholder="Escriba la fecha de la semana aquí...", key="sel_sem_global")
 
+    mes_seleccionado = f"{mes_solo} {anio_seleccionado}"
     historial_actual_para_conteo = cargar_historial()
 
-    # --- 📊 MONITOR DE PARTICIPACIÓN MENSUAL Y MES ANTERIOR ---
-    idx_mes_actual = MESES_LISTA.index(mes_seleccionado)
-    mes_anterior_nombre = MESES_LISTA[idx_mes_actual - 1] if idx_mes_actual > 0 else "DICIEMBRE"
+    # Calculamos el mes anterior considerando el cambio de año
+    idx_mes_actual = MESES_LISTA.index(mes_solo)
+    if idx_mes_actual > 0:
+        mes_anterior_nombre = f"{MESES_LISTA[idx_mes_actual - 1]} {anio_seleccionado}"
+    else:
+        mes_anterior_nombre = f"DICIEMBRE {int(anio_seleccionado) - 1}"
     
     resumen_mes_actual = obtener_resumen_participacion(historial_actual_para_conteo, mes_seleccionado)
     resumen_mes_anterior = obtener_resumen_participacion(historial_actual_para_conteo, mes_anterior_nombre)
 
-    with st.expander(f"📊 Monitor de Participación ({mes_seleccionado} y {mes_anterior_nombre}) - Haz clic para ver quién ya participó", expanded=True):
-        col_m1, col_m2, col_m3 = st.columns(3)
-        
-        with col_m1:
-            st.markdown(f"**🗓️ Asignados en {mes_seleccionado}:**")
+    # --- 📊 MONITOR AMIGABLE CON BUSCADOR Y SEPARACIÓN POR GÉNERO ---
+    with st.expander(f"📊 Monitor de Participación ({mes_seleccionado}) - Haz clic para abrir/cerrar", expanded=True):
+        tab_disp, tab_asig, tab_ant = st.tabs([
+            f"🟢 Disponibles sin turnos ({mes_solo})", 
+            f"✅ Ya participaron ({len(resumen_mes_actual)})", 
+            f"⏮️ Mes anterior ({mes_anterior_nombre})"
+        ])
+
+        with tab_disp:
+            filtro_nombre = st.text_input("🔍 Buscar hermano/a disponible por nombre o apellido:", placeholder="Escribe aquí para filtrar...", key="buscador_disp")
+            varones_disp = []
+            mujeres_disp = []
+            for h in lista_hermanos:
+                nom_comp = f"{h.get('nombre', '')} {h.get('apellido', '')}".strip()
+                if not nom_comp or nom_comp in resumen_mes_actual:
+                    continue
+                if filtro_nombre.strip() and filtro_nombre.strip().lower() not in nom_comp.lower():
+                    continue
+                if h.get("sexo", "Varón") == "Mujer":
+                    mujeres_disp.append(nom_comp)
+                else:
+                    varones_disp.append(nom_comp)
+
+            col_v, col_m = st.columns(2)
+            with col_v:
+                st.markdown(f"**👨 Varones disponibles ({len(varones_disp)}):**")
+                st.write(", ".join(sorted(varones_disp)) if varones_disp else "Ninguno coincide con la búsqueda.")
+            with col_m:
+                st.markdown(f"**👩 Hermanas disponibles ({len(mujeres_disp)}):**")
+                st.write(", ".join(sorted(mujeres_disp)) if mujeres_disp else "Ninguna coincide con la búsqueda.")
+
+        with tab_asig:
             if resumen_mes_actual:
-                for h_nom, fechas in sorted(resumen_mes_actual.items(), key=lambda x: len(x[1]), reverse=True):
-                    st.write(f"• **{h_nom}** ({len(fechas)}x): {', '.join(fechas)}")
+                tabla_act = [{"Hermano/a": h_nom, "Turnos": len(fechas), "Semanas asignadas": ", ".join(fechas)} for h_nom, fechas in sorted(resumen_mes_actual.items(), key=lambda x: len(x[1]), reverse=True)]
+                st.dataframe(tabla_act, use_container_width=True, hide_index=True)
             else:
-                st.caption(f"Aún no hay semanas guardadas en {mes_seleccionado}.")
-                
-        with col_m2:
-            st.markdown(f"**⏮️ Asignados en {mes_anterior_nombre}:**")
+                st.info(f"Aún no hay asignaciones guardadas para {mes_seleccionado}.")
+
+        with tab_ant:
             if resumen_mes_anterior:
-                for h_nom, fechas in sorted(resumen_mes_anterior.items(), key=lambda x: len(x[1]), reverse=True):
-                    st.write(f"• **{h_nom}** ({len(fechas)}x): {', '.join(fechas)}")
+                tabla_ant = [{"Hermano/a": h_nom, "Turnos": len(fechas), "Semanas asignadas": ", ".join(fechas)} for h_nom, fechas in sorted(resumen_mes_anterior.items(), key=lambda x: len(x[1]), reverse=True)]
+                st.dataframe(tabla_ant, use_container_width=True, hide_index=True)
             else:
-                st.caption(f"Sin registros guardados en {mes_anterior_nombre}.")
-                
-        with col_m3:
-            st.markdown(f"**🟢 Sin turnos aún en {mes_seleccionado}:**")
-            todos_nombres = [f"{h.get('nombre', '')} {h.get('apellido', '')}".strip() for h in lista_hermanos]
-            sin_asignar = [n for n in todos_nombres if n and n not in resumen_mes_actual]
-            if sin_asignar:
-                st.caption(f"Disponibles ({len(sin_asignar)}): " + ", ".join(sin_asignar[:25]) + ("..." if len(sin_asignar) > 25 else ""))
-            else:
-                st.caption("Todos los hermanos registrados ya participaron este mes.")
+                st.info(f"Sin registros guardados en {mes_anterior_nombre}.")
+
 
     st.markdown("---")
     if "contenido_jw_caja_borrador" not in st.session_state: st.session_state["contenido_jw_caja_borrador"] = ""
