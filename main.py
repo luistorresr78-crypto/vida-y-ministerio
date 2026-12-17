@@ -6,13 +6,13 @@ import reglas
 import base64
 import requests
 
-# Configuracion adaptativa de la pagina web para celulares, iPads y laptops
 st.set_page_config(page_title="Mesa de Asignaciones Teocraticas", page_icon="📝", layout="wide")
 
 FICHERO_HERMANOS = "hermanos.json"
 FICHERO_HISTORIAL = "historial_reuniones.json"
+MESES_LISTA = ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"]
 
-# --- CONFIGURACIÓN DE SECRETOS SEGUROS CONECTADOS A GITHUB ---
+# --- CONFIGURACIÓN DE SECRETOS CONECTADOS A GITHUB ---
 try:
     TOKEN_GH = st.secrets["GITHUB_TOKEN"]
     REPO_GH = st.secrets["GITHUB_REPO"]
@@ -20,23 +20,22 @@ try:
         "Authorization": f"token {TOKEN_GH}",
         "Accept": "application/vnd.github.v3+json"
     }
-except Exception as e:
+except Exception:
     TOKEN_GH = None
     REPO_GH = None
 
-# --- SINCRONIZADOR UNIVERSAL PROTEGIDO CONTRA ERRORES DE RED ---
+# --- SINCRONIZADOR UNIVERSAL CON GITHUB ---
 def descargar_fichero_github(nombre_fichero):
     if not TOKEN_GH or not REPO_GH:
         return None, None
     url = f"https://github.com{REPO_GH}/contents/{nombre_fichero}"
     try:
-        respuesta = requests.get(url, headers=HEADERS_GH, timeout=5)
+        respuesta = requests.get(url, headers=HEADERS_GH, timeout=8)
         if respuesta.status_code == 200:
             info_json = respuesta.json()
-            contenido_b64 = info_json["content"]
-            contenido_bytes = base64.b64decode(contenido_b64)
+            contenido_bytes = base64.b64decode(info_json["content"])
             return json.loads(contenido_bytes.decode("utf-8")), info_json["sha"]
-    except Exception as e:
+    except Exception:
         pass
     return None, None
 
@@ -48,20 +47,14 @@ def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bit
         _, sha_existente = descargar_fichero_github(nombre_fichero)
         contenido_str = json.dumps(datos, ensure_ascii=False, indent=4)
         contenido_b64 = base64.b64encode(contenido_str.encode("utf-8")).decode("utf-8")
-        
-        payload = {
-            "message": mensaje_commit,
-            "content": contenido_b64
-        }
+        payload = {"message": mensaje_commit, "content": contenido_b64}
         if sha_existente:
             payload["sha"] = sha_existente
-            
-        respuesta = requests.put(url, headers=HEADERS_GH, json=payload, timeout=5)
+        respuesta = requests.put(url, headers=HEADERS_GH, json=payload, timeout=8)
         return respuesta.status_code in [200, 201]
-    except Exception as e:
-        pass
-    return False
-# --- ALMACENAMIENTO RIGIDO NATIVO SINCRONIZADO CONTRA BORRADOS ---
+    except Exception:
+        return False
+
 def cargar_historial():
     datos_gh, _ = descargar_fichero_github(FICHERO_HISTORIAL)
     if datos_gh is not None:
@@ -70,14 +63,14 @@ def cargar_historial():
         try:
             with open(FICHERO_HISTORIAL, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except:
+        except Exception:
             pass
     return {}
 
 def guardar_historial(datos):
     with open(FICHERO_HISTORIAL, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, indent=4)
-    subir_fichero_github(FICHERO_HISTORIAL, datos, "💾 Sello indestructible: Guardando historial de asignación")
+    return subir_fichero_github(FICHERO_HISTORIAL, datos, "💾 Guardando historial de asignación")
 
 def cargar_hermanos_iniciales():
     datos_gh, _ = descargar_fichero_github(FICHERO_HERMANOS)
@@ -87,23 +80,41 @@ def cargar_hermanos_iniciales():
         try:
             with open(FICHERO_HERMANOS, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except:
+        except Exception:
             pass
-    hermanos_base = [
+    return [
         {"nombre": "Luis", "apellido": "Torres", "sexo": "Varón", "aptitudes": ["Tesoros", "Lectura", "Presidencia", "Oración", "Vida Cristiana", "Seamos Mejores Maestros"]},
         {"nombre": "Sergio", "apellido": "Venegas", "sexo": "Varón", "aptitudes": ["Tesoros", "Lectura", "Presidencia", "Oración", "Vida Cristiana", "Seamos Mejores Maestros"]},
         {"nombre": "Jonathan", "apellido": "Rojas", "sexo": "Varón", "aptitudes": ["Tesoros", "Lectura", "Presidencia", "Oración", "Vida Cristiana", "Seamos Mejores Maestros"]}
     ]
-    guardar_hermanos(hermanos_base)
-    return hermanos_base
 
 lista_hermanos = cargar_hermanos_iniciales()
 
 def guardar_hermanos(lista):
     with open(FICHERO_HERMANOS, "w", encoding="utf-8") as f:
         json.dump(lista, f, ensure_ascii=False, indent=4)
-    subir_fichero_github(FICHERO_HERMANOS, lista, "👥 Sello indestructible: Sincronizando nómina de hermanos")
-# --- ALGORITMO DE EXTRACTION TEOCRATICA ---
+    return subir_fichero_github(FICHERO_HERMANOS, lista, "👥 Sincronizando nómina de hermanos")
+
+# --- RESUMEN DE PARTICIPACIÓN MENSUAL ---
+def obtener_resumen_participacion(historial_datos, mes_objetivo):
+    semanas = historial_datos.get(mes_objetivo, {})
+    conteo = {}
+    for sem_fecha, info_sem in semanas.items():
+        asig = info_sem.get("asignados", {})
+        hermanos_en_semana = set()
+        for clave, valor in asig.items():
+            if clave in ["c_apertura", "c_intermedia", "c_conclusion"]:
+                continue
+            nombre_limpio = re.sub(r"\s*\(Uso:\s*\d+\)", "", str(valor)).strip()
+            if nombre_limpio and nombre_limpio != "Por asignar":
+                hermanos_en_semana.add(nombre_limpio)
+        for h_nom in hermanos_en_semana:
+            if h_nom not in conteo:
+                conteo[h_nom] = []
+            conteo[h_nom].append(sem_fecha)
+    return conteo
+
+# --- PROCESADOR DE TEXTO JW.ORG ---
 def procesar_texto_plano_reunion(texto_usuario):
     materias_detectadas = {}
     if not texto_usuario.strip():
@@ -132,7 +143,6 @@ def procesar_texto_plano_reunion(texto_usuario):
     c_apertura = canciones_encontradas[0] if len(canciones_encontradas) > 0 else "1"
     c_intermedia = canciones_encontradas[1] if len(canciones_encontradas) > 1 else "121"
     c_conclusion = canciones_encontradas[2] if len(canciones_encontradas) > 2 else (canciones_encontradas[-1] if len(canciones_encontradas) > 0 else "28")
-
     seccion_actual_texto = "Tesoros"
     ultimo_punto = None
     puntos_crudos = {}
@@ -191,9 +201,47 @@ with pestana_programa:
     st.header("⚡ Generador Instantáneo de Folletos Oficiales")
     c_mes, c_sem = st.columns(2)
     with c_mes:
-        mes_seleccionado = st.selectbox("📅 Seleccione el Mes Activo:", ["ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO", "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"], index=9, key="sel_mes_global")
+        mes_seleccionado = st.selectbox("📅 Seleccione el Mes Activo:", MESES_LISTA, index=11, key="sel_mes_global")
     with c_sem:
-        semana_seleccionada = st.text_input("📆 Ingrese el Rango de la Semana (Ej: 14-20 de octubre):", placeholder="Escriba la fecha de la semana aquí...", key="sel_sem_global")
+        semana_seleccionada = st.text_input("📆 Ingrese el Rango de la Semana (Ej: 14-20 de diciembre):", placeholder="Escriba la fecha de la semana aquí...", key="sel_sem_global")
+
+    historial_actual_para_conteo = cargar_historial()
+
+    # --- 📊 MONITOR DE PARTICIPACIÓN MENSUAL Y MES ANTERIOR ---
+    idx_mes_actual = MESES_LISTA.index(mes_seleccionado)
+    mes_anterior_nombre = MESES_LISTA[idx_mes_actual - 1] if idx_mes_actual > 0 else "DICIEMBRE"
+    
+    resumen_mes_actual = obtener_resumen_participacion(historial_actual_para_conteo, mes_seleccionado)
+    resumen_mes_anterior = obtener_resumen_participacion(historial_actual_para_conteo, mes_anterior_nombre)
+
+    with st.expander(f"📊 Monitor de Participación ({mes_seleccionado} y {mes_anterior_nombre}) - Haz clic para ver quién ya participó", expanded=True):
+        col_m1, col_m2, col_m3 = st.columns(3)
+        
+        with col_m1:
+            st.markdown(f"**🗓️ Asignados en {mes_seleccionado}:**")
+            if resumen_mes_actual:
+                for h_nom, fechas in sorted(resumen_mes_actual.items(), key=lambda x: len(x[1]), reverse=True):
+                    st.write(f"• **{h_nom}** ({len(fechas)}x): {', '.join(fechas)}")
+            else:
+                st.caption(f"Aún no hay semanas guardadas en {mes_seleccionado}.")
+                
+        with col_m2:
+            st.markdown(f"**⏮️ Asignados en {mes_anterior_nombre}:**")
+            if resumen_mes_anterior:
+                for h_nom, fechas in sorted(resumen_mes_anterior.items(), key=lambda x: len(x[1]), reverse=True):
+                    st.write(f"• **{h_nom}** ({len(fechas)}x): {', '.join(fechas)}")
+            else:
+                st.caption(f"Sin registros guardados en {mes_anterior_nombre}.")
+                
+        with col_m3:
+            st.markdown(f"**🟢 Sin turnos aún en {mes_seleccionado}:**")
+            todos_nombres = [f"{h.get('nombre', '')} {h.get('apellido', '')}".strip() for h in lista_hermanos]
+            sin_asignar = [n for n in todos_nombres if n and n not in resumen_mes_actual]
+            if sin_asignar:
+                st.caption(f"Disponibles ({len(sin_asignar)}): " + ", ".join(sin_asignar[:25]) + ("..." if len(sin_asignar) > 25 else ""))
+            else:
+                st.caption("Todos los hermanos registrados ya participaron este mes.")
+
     st.markdown("---")
     if "contenido_jw_caja_borrador" not in st.session_state: st.session_state["contenido_jw_caja_borrador"] = ""
     with st.form("bloque_limpiador_jw_luis", clear_on_submit=True):
@@ -206,17 +254,19 @@ with pestana_programa:
                 st.session_state["contenido_jw_caja_borrador"] = ""
                 st.success("🧼 ¡Mesa de trabajo completamente limpia!")
                 st.rerun()
+
     l_jw, c_apertura_live, c_intermedia_live, c_conclusion_live, materias_dinamicas = procesar_texto_plano_reunion(texto_jw_entrada)
     st.markdown("---")
-    f_cab_clean = str(semana_seleccionada if semana_seleccionada else "14-20 de octubre").strip()
+    f_cab_clean = str(semana_seleccionada if semana_seleccionada else "14-20 de diciembre").strip()
     l_cab_clean = str(l_jw if texto_jw_entrada.strip() else f"LECTURA DE {mes_seleccionado}").strip()
     st.subheader(f"📅 Planificación de la Semana: {f_cab_clean}")
     st.info(f"📖 Texto Bíblico Extraído: **{l_cab_clean}**")
+
     with st.sidebar:
-        st.header("⚙️ Control de Operation")
-        coordinador_activo = st.selectbox("¿Quién está assigning hoy?", ["Sergio", "Jonathan", "Luis"], key="coord_act_live")
+        st.header("⚙️ Control de Operación")
+        coordinador_activo = st.selectbox("¿Quién está asignando hoy?", ["Sergio", "Jonathan", "Luis"], key="coord_act_live")
+
     st.markdown("### 🎚️ Asignar Privilegios para el Folleto PDF")
-    historial_actual_para_conteo = cargar_historial()
     col_p1, col_p2 = st.columns(2)
     with col_p1:
         opciones_presi = reglas.filtrar_ayudantes_inteligente("", lista_hermanos, "Presidencia", mes_seleccionado, historial_actual_para_conteo)
@@ -228,6 +278,7 @@ with pestana_programa:
         nom_ora = [h.get("nombre", "").strip() for h in opciones_ora]
         if "Por asignar" not in nom_ora: nom_ora.insert(0, "Por asignar")
         oracion_inicial = st.selectbox("Oración Inicial", nom_ora, key="p_ora_live")
+
     st.markdown("---")
     st.markdown("### 📝 Ajustar Temas de Intervenciones y Asignar Hermanos")
     asignados_en_vivo = {"presidente": presidente, "oracion_inicial": oracion_inicial, "c_apertura": c_apertura_live, "c_intermedia": c_intermedia_live, "c_conclusion": c_conclusion_live}
@@ -253,7 +304,7 @@ with pestana_programa:
         if texto_editado_usuario != titulo_preview:
             if "<br/>" in titulo_bruto:
                 partes_brutas = titulo_bruto.split("<br/>")
-                m["titulo"] = f"<b>{texto_editado_usuario}</b><br/>{partes_brutas if len(partes_brutas)>1 else ''}"
+                m["titulo"] = f"<b>{texto_editado_usuario}</b><br/>{partes_brutas[1] if len(partes_brutas)>1 else ''}"
             else: m["titulo"] = f"<b>{texto_editado_usuario}</b>"
         opciones_materia = reglas.filtrar_ayudantes_inteligente("", lista_hermanos, color_sub, mes_seleccionado, historial_actual_para_conteo)
         nombres_materia = [h.get("nombre", "").strip() for h in opciones_materia]
@@ -265,7 +316,7 @@ with pestana_programa:
             asignados_en_vivo[f"p{k}_t"] = titular if titular != "Por asignar" else "Por asignar"
             titular_limpio = re.sub(r"\s*\(Uso:\s*\d+\)", "", titular).strip()
             if titular_limpio != "Por asignar" and titular_limpio in historial_asig_semana:
-                st.warning(f"⚠️ ¡Atención! El hermano **{titular_limpio}** ya tiene otra intervención.")
+                st.warning(f"⚠️ ¡Atención! El hermano **{titular_limpio}** ya tiene otra intervención esta semana.")
             elif titular_limpio != "Por asignar": historial_asig_semana.append(titular_limpio)
         with c2:
             if tipo_seccion == "Maestros":
@@ -277,7 +328,7 @@ with pestana_programa:
                 asignados_en_vivo[f"p{k}_a"] = ayudante if ayudante != "Por asignar" else "Por asignar"
                 ayudante_limpio = re.sub(r"\s*\(Uso:\s*\d+\)", "", ayudante).strip()
                 if ayudante_limpio != "Por asignar" and ayudante_limpio in historial_asig_semana:
-                    st.warning(f"⚠️ ¡Atención! El ayudante **{ayudante_limpio}** ya participa en otra parte.")
+                    st.warning(f"⚠️ ¡Atención! El ayudante **{ayudante_limpio}** ya participa en otra parte esta semana.")
                 elif ayudante_limpio != "Por asignar": historial_asig_semana.append(ayudante_limpio)
 
     st.markdown("### 🖨️ Compilar y Guardar Permanencia (Paso 2)")
@@ -293,11 +344,14 @@ with pestana_programa:
                     "coordinador": coordinador_activo, "texto_cabecera_biblica": l_cab_clean,
                     "materias_guia_estructura": materias_dinamicas, "asignados": asignados_en_vivo
                 }
-                guardar_historial(historial_actual)
+                subido_ok = guardar_historial(historial_actual)
                 try:
                     reglas.generar_pdf_estilo_oficial(l_cab_clean, f_cab_clean, materias_dinamicas, asignados_en_vivo)
-                    st.success(f"¡Semana guardada de forma indestructible!")
-                except Exception as e: st.error(f"Fallo al inyectar ReportLab: {e}")
+                    if subido_ok:
+                        st.success("✅ ¡Semana guardada en GitHub de forma permanente! El Monitor de Participación ya se actualizó.")
+                    else:
+                        st.warning("⚠️ El PDF se generó, pero no se pudo conectar con GitHub. Revisa tus Secrets.")
+                except Exception as e: st.error(f"Fallo al generar PDF: {e}")
     with col_g2:
         btn_resetear_mesa = st.button("🗑️ Resetear / Limpiar Semana Actual", use_container_width=True)
         if btn_resetear_mesa: st.rerun()
@@ -305,8 +359,7 @@ with pestana_programa:
     if os.path.exists(archivo_encontrado_fisco):
         with open(archivo_encontrado_fisco, "rb") as pdf_file:
             st.download_button(label="🟣 Descargar Folleto Oficial en PDF", data=pdf_file.read(), file_name=f"Reunion_{mes_seleccionado}_{f_cab_clean.replace(' ', '_')}.pdf", mime="application/pdf", use_container_width=True)
-    else: st.warning("⚠️ No se ha detectado el archivo guardado.")
-# --- 🚀 ALGORITMO DE CATEGORÍAS DE LUIS TORRES ---
+# --- PESTAÑA VISOR DE GALA ---
 with pestana_visor:
     st.markdown("<h2 style='text-align: center; color: #1A365D;'>📖 PREVISUALIZACIÓN DE GALA</h2>", unsafe_allow_html=True)
     historial_visor = cargar_historial()
@@ -361,7 +414,6 @@ with pestana_visor:
                 elif t_sec_real == "Lectura": bg_color, border_col, emj, secc_nom = "#E6FFFA", "#319795", "📖", "Lectura Bíblica"
                 else: bg_color, border_col, emj, secc_nom = "#EDF2F7", "#4A5568", "💎", "Tesoros de la Biblia"
                 franja_estilo = f"{emj} Intervención N° {k} ({secc_nom})"
-
                 st.markdown(f"<div style='background-color: {bg_color}; padding: 10px; border-radius: 5px; border-left: 5px solid {border_col}; color: #2D3748; margin-bottom: 8px;'><b>{franja_estilo}</b><br/>📢 <b>Tema real:</b> {tit_clean}<br/>🎙️ <b>Asignado:</b> {titular_p}" + (f" &nbsp;|&nbsp; 👥 <b>Ayudante:</b> {ayudante_p}" if (ayudante_p and ayudante_p != "Por asignar") else "") + "</div>", unsafe_allow_html=True)
                 if ultimo_punto_maestros and k == ultimo_punto_maestros: st.warning(f"🎵 **CANCIÓN INTERMEDIA:** {c_int} &nbsp;|&nbsp; 📋 Inicio de la Sección Vida Cristiana")
                 elif not ultimo_punto_maestros and k == "3": st.warning(f"🎵 **CANCIÓN INTERMEDIA:** {c_int} &nbsp;|&nbsp; 📋 Inicio de la Sección Vida Cristiana")
@@ -381,9 +433,7 @@ with pestana_visor:
     if os.path.exists(archivo_encontrado_fisco):
         with open(archivo_encontrado_fisco, "rb") as f:
             st.download_button(label="🖨️ DESCARGAR FOLLETO (PDF)", data=f.read(), file_name=f"Folleto_Reunion_{mes_seleccionado}_{semana_render_actual.replace(' ', '_')}.pdf", mime="application/pdf", key="down_pdf_visor_final_Luis_style", use_container_width=True)
-    else: st.info("💡 Presione '💾 Guardar Semana e Inyectar Nombres' en la pestaña principal.")
-
-# --- PESTAÑA DEL HISTORIAL CON COPIAS RE-INYECTADAS ---
+# --- PESTAÑA HISTORIAL ---
 with pestana_historial:
     st.header("📋 Historial de Asignaciones Registradas en la Bitácora")
     historial_visual = cargar_historial()
@@ -428,8 +478,7 @@ with pestana_historial:
             else: st.info("No hay semanas guardadas para este mes.")
     else: st.info("La bitácora de historial está vacía actualmente.")
 
-with st.sidebar: st.markdown("---")
-
+# --- PESTAÑA GESTIÓN DE HERMANOS ---
 with pestana_hermanos:
     st.header("👥 Control de la Nómina de la Congregación")
     col_add, col_del = st.columns(2)
