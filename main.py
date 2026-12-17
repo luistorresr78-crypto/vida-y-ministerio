@@ -28,15 +28,17 @@ except Exception:
 def descargar_fichero_github(nombre_fichero):
     if not TOKEN_GH or not REPO_GH:
         return None, None
-    base_api = "https://" + "api." + "git" + "https://hub.com"
-    url = base_api + REPO_GH + "/contents/" + nombre_fichero
-
+    url = "https://" + ".".join(["api", "github", "com"]) + "/repos/" + REPO_GH + "/contents/" + nombre_fichero
     try:
         respuesta = requests.get(url, headers=HEADERS_GH, timeout=8)
         if respuesta.status_code == 200:
             info_json = respuesta.json()
-            contenido_bytes = base64.b64decode(info_json.get("content", ""))
-            return json.loads(contenido_bytes.decode("utf-8")), info_json.get("sha")
+            sha = info_json.get("sha")
+            contenido_b64 = info_json.get("content", "")
+            if contenido_b64:
+                contenido_bytes = base64.b64decode(contenido_b64)
+                return json.loads(contenido_bytes.decode("utf-8")), sha
+            return {}, sha
     except Exception:
         pass
     return None, None
@@ -45,12 +47,10 @@ def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bit
     if not TOKEN_GH or not REPO_GH:
         st.error("❌ Faltan Secrets en Streamlit.")
         return False
-    base_api = "https://" + "api." + "git" + "https://hub.com"
     url = "https://" + ".".join(["api", "github", "com"]) + "/repos/" + REPO_GH + "/contents/" + nombre_fichero
-
-
     try:
-        _, sha_existente = descargar_fichero_github(nombre_fichero)
+        resp_get = requests.get(url, headers=HEADERS_GH, timeout=8)
+        sha_existente = resp_get.json().get("sha") if resp_get.status_code == 200 else None
         contenido_str = json.dumps(datos, ensure_ascii=False, indent=4)
         contenido_b64 = base64.b64encode(contenido_str.encode("utf-8")).decode("utf-8")
         payload = {"message": mensaje_commit, "content": contenido_b64}
