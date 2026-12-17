@@ -41,6 +41,7 @@ def descargar_fichero_github(nombre_fichero):
 
 def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bitácora"):
     if not TOKEN_GH or not REPO_GH:
+        st.error("❌ Faltan Secrets en Streamlit.")
         return False
     url = f"https://github.com{REPO_GH}/contents/{nombre_fichero}"
     try:
@@ -51,8 +52,12 @@ def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bit
         if sha_existente:
             payload["sha"] = sha_existente
         respuesta = requests.put(url, headers=HEADERS_GH, json=payload, timeout=8)
-        return respuesta.status_code in [200, 201]
-    except Exception:
+        if respuesta.status_code not in:
+            st.error(f"❌ Detalle GitHub ({respuesta.status_code}): {respuesta.text}")
+            return False
+        return True
+    except Exception as e:
+        st.error(f"❌ Error de conexión: {e}")
         return False
 
 def cargar_historial():
