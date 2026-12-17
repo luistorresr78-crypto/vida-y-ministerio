@@ -46,7 +46,8 @@ def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bit
         st.error("❌ Faltan Secrets en Streamlit.")
         return False
     base_api = "https://" + "api." + "git" + "https://hub.com"
-    url = base_api + REPO_GH + "/contents/" + nombre_fichero
+    url = "https://" + ".".join(["api", "github", "com"]) + "/repos/" + REPO_GH + "/contents/" + nombre_fichero
+
 
     try:
         _, sha_existente = descargar_fichero_github(nombre_fichero)
