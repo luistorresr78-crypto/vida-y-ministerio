@@ -33,8 +33,8 @@ def descargar_fichero_github(nombre_fichero):
         respuesta = requests.get(url, headers=HEADERS_GH, timeout=8)
         if respuesta.status_code == 200:
             info_json = respuesta.json()
-            contenido_bytes = base64.b64decode(info_json["content"])
-            return json.loads(contenido_bytes.decode("utf-8")), info_json["sha"]
+            contenido_bytes = base64.b64decode(info_json.get("content", ""))
+            return json.loads(contenido_bytes.decode("utf-8")), info_json.get("sha")
     except Exception:
         pass
     return None, None
@@ -52,7 +52,7 @@ def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bit
         if sha_existente:
             payload["sha"] = sha_existente
         respuesta = requests.put(url, headers=HEADERS_GH, json=payload, timeout=8)
-        if respuesta.status_code not in:
+        if respuesta.status_code not in (200, 201):
             st.error(f"❌ Detalle GitHub ({respuesta.status_code}): {respuesta.text}")
             return False
         return True
