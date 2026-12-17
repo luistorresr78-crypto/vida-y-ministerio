@@ -1,1 +1,74 @@
-{}
+{
+    "ENERO": {
+        "04-10 de enero": {
+            "coordinador": "Sergio",
+            "texto_cabecera_biblica": "EZEQUIEL 11, 12",
+            "materias_guia_estructura": {
+                "1": {
+                    "titulo": "<b>“Tal vez presten atención”</b><br/><font size=9 color='#4A5568'>(10 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Tesoros"
+                },
+                "2": {
+                    "titulo": "<b>Busquemos perlas escondidas</b><br/><font size=9 color='#4A5568'>(10 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Tesoros"
+                },
+                "3": {
+                    "titulo": "<b>Lectura de la Biblia Eze 12:17-28 (th lección 11).</b><br/><font size=9 color='#4A5568'>(4 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Lectura"
+                },
+                "4": {
+                    "titulo": "<b>Hagamos revisitas DE CASA EN CASA. Enseña una verdad bíblica del apéndice A del folleto Una obra de amor. Termina la conversación cuando la persona te diga que está ocupada (lmd lección 7 punto 4).</b><br/><font size=9 color='#4A5568'>(3 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Maestros"
+                },
+                "5": {
+                    "titulo": "<b>Hagamos revisitas PREDICACIÓN INFORMAL. Vuelve a hablar con una persona que en una ocasión anterior te dijo que estaba ocupada. Enséñale una verdad del apéndice A del folleto Una obra de amor (lmd lección 8 punto 3).</b><br/><font size=9 color='#4A5568'>(4 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Maestros"
+                },
+                "6": {
+                    "titulo": "<b>¿Qué dirías? Análisis con el auditorio. PREDICACIÓN INFORMAL. Repasa brevemente Una obra de amor lección 1 punto 5. Menciona la imagen y luego pregunta: En la sala de espera del médico, un hombre mayor lee en el periódico un artículo sobre la guerra. Según lo que vemos en la imagen, ¿qué podrías decir para empezar una conversación? ¿Qué texto mostrarías?</b><br/><font size=9 color='#4A5568'>(5 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Maestros"
+                },
+                "7": {
+                    "titulo": "<b>Necesidades de la congregación (15 mins.</b><br/><font size=9 color='#4A5568'>(15 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Vida"
+                },
+                "8": {
+                    "titulo": "<b></b>",
+                    "minutos": "5",
+                    "seccion": "Vida"
+                },
+                "10": {
+                    "titulo": "<b>Estudio bíblico de la congregación (30 mins.</b><br/><font size=9 color='#4A5568'>(30 mins.)</font>",
+                    "minutos": "5",
+                    "seccion": "Vida"
+                }
+            },
+            "asignados": {
+                "presidente": "José Páez (Uso: 0)",
+                "oracion_inicial": "Daniel Pereira (Uso: 0)",
+                "c_apertura": "83",
+                "c_intermedia": "2",
+                "c_conclusion": "164",
+                "p1_t": "Ángel Ortega (Uso: 0)",
+                "p2_t": "Gabriel Valenzuela (Uso: 0)",
+                "p3_t": "Michael Zimmermann (Uso: 0)",
+                "p4_t": "Maricel Reyes (Uso: 0)",
+                "p4_a": "María Bravo (Uso: 0)",
+                "p5_t": "Linda Ortega (Uso: 0)",
+                "p5_a": "Alicia Ubilla (Uso: 0)",
+                "p6_t": "Jorge Vargas (Uso: 0)",
+                "p6_a": "Por asignar",
+                "p7_t": "Luis Torres (Uso: 0)",
+                "p8_t": "Por asignar",
+                "p10_t": "Cristian Rojas (Uso: 0)"
+            }
+        }
+    }
+}
