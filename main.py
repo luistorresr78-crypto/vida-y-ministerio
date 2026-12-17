@@ -28,7 +28,7 @@ except Exception:
 def descargar_fichero_github(nombre_fichero):
     if not TOKEN_GH or not REPO_GH:
         return None, None
-    base_api = "https" + "://" + "https://github.com" + "/repos/"
+    base_api = "https://" + "api." + "git" + "https://hub.com"
     url = base_api + REPO_GH + "/contents/" + nombre_fichero
 
     try:
@@ -45,7 +45,7 @@ def subir_fichero_github(nombre_fichero, datos, mensaje_commit="Actualizando bit
     if not TOKEN_GH or not REPO_GH:
         st.error("❌ Faltan Secrets en Streamlit.")
         return False
-    base_api = "https://" + "api." + "https://github.com"
+    base_api = "https://" + "api." + "git" + "https://hub.com"
     url = base_api + REPO_GH + "/contents/" + nombre_fichero
 
     try:
